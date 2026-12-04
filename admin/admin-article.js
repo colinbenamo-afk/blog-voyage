@@ -22,7 +22,8 @@
   const PHOTOS_PAR_ENVOI = 6;      // au-delà, les photos partent en plusieurs envois (un gros envoi peut être coupé par le serveur local)
   const BLOCS_MAX = 20;
   const PHOTOS_CDC = 8;        // minimum de photos demandé par le cahier des charges
-  const ENVOI_MAX_COTE = 1600; // côté max (px) des photos avant envoi
+  const ENVOI_MAX_COTE = 2000;      // côté max (px) des photos avant envoi
+  const ENVOI_MAX_COTE_HERO = 3000; // le hero s'affiche en plein écran : il garde plus de pixels
 
   const $ = (id) => document.getElementById(id);
   const panel = $('article-panel');
@@ -279,13 +280,14 @@
 
   // Une photo de téléphone pèse souvent 4 à 10 Mo : 15 photos dépasseraient
   // la limite d'envoi du serveur. On la réduit donc dans le navigateur
-  // (1600 px max, WebP). Le serveur la ramène ensuite à 1200 px / WebP.
+  // (2000 px max, 3000 px pour le hero, WebP qualité 90). Le serveur la
+  // ramène ensuite à 1600 px de large (2400 px pour le hero).
   // En cas de souci (format que le navigateur ne sait pas lire…), on envoie
   // le fichier d'origine tel quel.
-  async function reduirePhoto(file) {
+  async function reduirePhoto(file, coteMax = ENVOI_MAX_COTE) {
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const ratio = Math.min(1, ENVOI_MAX_COTE / Math.max(bitmap.width, bitmap.height));
+      const ratio = Math.min(1, coteMax / Math.max(bitmap.width, bitmap.height));
       if (ratio === 1 && file.size < 600 * 1024) {
         bitmap.close();
         return { blob: file, name: file.name };
@@ -297,10 +299,10 @@
       bitmap.close();
 
       const versBlob = (type, qualite) => new Promise((resolve) => canvas.toBlob(resolve, type, qualite));
-      let blob = await versBlob('image/webp', 0.85);
+      let blob = await versBlob('image/webp', 0.9);
       let ext = 'webp';
       if (!blob || blob.type !== 'image/webp') {   // ex. anciens Safari : pas de WebP
-        blob = await versBlob('image/jpeg', 0.88);
+        blob = await versBlob('image/jpeg', 0.92);
         ext = 'jpg';
       }
       if (!blob) return { blob: file, name: file.name };
@@ -392,10 +394,10 @@
       body.append('access_key', keyInput.value);
 
       let compteur = 0;
-      async function slotVersPayload(slot) {
+      async function slotVersPayload(slot, coteMax) {
         if (slot.file) {
           const cle = `s${compteur++}`;
-          const { blob, name } = await reduirePhoto(slot.file);
+          const { blob, name } = await reduirePhoto(slot.file, coteMax);
           body.append(`photo_${cle}`, blob, name);
           return { file: cle };
         }
@@ -408,7 +410,7 @@
         id: state.voyage.id,
         titre: state.titre.trim(),
         intro: state.intro.trim(),
-        hero: await slotVersPayload(state.hero),
+        hero: await slotVersPayload(state.hero, ENVOI_MAX_COTE_HERO),
         galerie: [],
         blocs: [],
       };

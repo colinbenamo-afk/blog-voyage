@@ -148,9 +148,9 @@ function deleteDirectory(string $dir): void
     @rmdir($dir);
 }
 
-// Enregistre un fichier uploadé en WebP (1200 px de large maximum),
-// exactement comme save-voyage.php. Retourne un message d'erreur ou null.
-function saveAsWebp(array $file, string $destPath): ?string
+// Enregistre un fichier uploadé en WebP ($maxWidth px de large maximum,
+// qualité 90), comme save-voyage.php. Retourne un message d'erreur ou null.
+function saveAsWebp(array $file, string $destPath, int $maxWidth = 1600): ?string
 {
     $tmpPath = $file['tmp_name'];
     $info = @getimagesize($tmpPath);
@@ -184,7 +184,6 @@ function saveAsWebp(array $file, string $destPath): ?string
         return copy($tmpPath, $destPath) ? null : "Impossible d'enregistrer \"{$file['name']}\".";
     }
 
-    $maxWidth = 1200;
     if (imagesx($image) > $maxWidth) {
         $scaled = imagescale($image, $maxWidth);
         if ($scaled !== false) {
@@ -197,7 +196,7 @@ function saveAsWebp(array $file, string $destPath): ?string
     imagealphablending($image, true);
     imagesavealpha($image, true);
 
-    $ok = imagewebp($image, $destPath, 85);
+    $ok = imagewebp($image, $destPath, 90);
     imagedestroy($image);
 
     return $ok ? null : "Échec de la conversion WebP pour \"{$file['name']}\".";

@@ -62,7 +62,9 @@ function resolveSlot($slot, string $kind, string $label, string $id, array &$err
 
     $name = $kind . '-' . bin2hex(random_bytes(4)) . '.webp';
     $dest = articleImageDir($id) . '/' . $name;
-    $error = saveAsWebp($file, $dest);
+    // Le hero s'affiche en plein écran : on lui garde 2400 px de large
+    // (1600 px pour les autres photos).
+    $error = saveAsWebp($file, $dest, $kind === 'hero' ? 2400 : 1600);
     if ($error !== null) {
         $errors[] = "{$label} : {$error}";
         return null;

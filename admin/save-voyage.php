@@ -121,10 +121,9 @@ function saveAsWebp(array $file, string $destPath): ?string
     }
 
     // Une photo de téléphone fait souvent 3000 à 6000px de large, alors
-    // qu'elle s'affiche à ~600px sur le site : on la ramène à 1200px de
-    // large maximum (net même sur écran haute densité), ce qui divise son
-    // poids par 3 à 7 sans différence visible.
-    $maxWidth = 1200;
+    // qu'elle s'affiche à ~600px sur le site : on la ramène à 1600px de
+    // large maximum (net même sur écran haute densité).
+    $maxWidth = 1600;
     if (imagesx($image) > $maxWidth) {
         $scaled = imagescale($image, $maxWidth);
         if ($scaled !== false) {
@@ -138,7 +137,7 @@ function saveAsWebp(array $file, string $destPath): ?string
     imagealphablending($image, true);
     imagesavealpha($image, true);
 
-    $ok = imagewebp($image, $destPath, 85);
+    $ok = imagewebp($image, $destPath, 90);
     imagedestroy($image);
 
     return $ok ? null : "Échec de la conversion WebP pour \"{$file['name']}\".";
